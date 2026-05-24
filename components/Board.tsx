@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   DndContext,
@@ -50,6 +51,7 @@ export default function Board({
   activeProjectId,
   diagnostics,
 }: Props) {
+  const router = useRouter();
   const [cards, setCards] = useState(initialCards);
   const [activeCard, setActiveCard] = useState<any | null>(null);
   const [showCreate, setShowCreate] = useState(false);
@@ -57,6 +59,12 @@ export default function Board({
   const [transitionCardId, setTransitionCardId] = useState<string | null>(null);
   const [dragError, setDragError] = useState<string | null>(null);
   const [showCancelled, setShowCancelled] = useState(false);
+
+  async function handleLogout() {
+    const sb = createClient();
+    await sb.auth.signOut();
+    router.push("/login");
+  }
 
   useEffect(() => {
     const sb = createClient();
@@ -375,6 +383,13 @@ export default function Board({
           >
             admin
           </Link>
+          <button
+            onClick={handleLogout}
+            className="text-xs uppercase tracking-widest text-ink-400 hover:text-red-400 px-3 py-1.5 transition-colors"
+            title="Sair"
+          >
+            sair
+          </button>
           <button
             onClick={() => setShowCreate(true)}
             className="bg-ink-100 text-ink-950 px-3 py-1.5 text-sm font-semibold hover:bg-ink-300 transition-colors"
