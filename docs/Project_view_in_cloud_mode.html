@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Squad Autônomo — Plano de Deploy na Cloud</title>
+  <style>
+    :root {
+      --bg: #0a0a0a;
+      --surface: #141414;
+      --surface2: #1f1f1f;
+      --border: #2a2a2a;
+      --text: #fafafa;
+      --text-muted: #a3a3a3;
+      --text-dim: #737373;
+      --purple: #c084fc;
+      --yellow: #fbbf24;
+      --blue: #60a5fa;
+      --green: #4ade80;
+      --red: #f87171;
+      --orange: #fb923c;
+      --teal: #2dd4bf;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+      font-size: 14px;
+      line-height: 1.7;
+      padding: 40px 20px;
+    }
+    .container { max-width: 1000px; margin: 0 auto; }
+
+    /* HEADER */
+    .header {
+      border: 1px solid var(--blue);
+      border-radius: 8px;
+      padding: 32px;
+      margin-bottom: 40px;
+      background: linear-gradient(135deg, #0a1628 0%, var(--surface) 100%);
+    }
+    .header h1 { font-size: 26px; color: var(--blue); margin-bottom: 8px; letter-spacing: -0.5px; }
+    .header .subtitle { color: var(--text-muted); font-size: 13px; margin-bottom: 16px; }
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 700;
+      margin-right: 6px;
+    }
+    .badge-blue   { background: #1e3a5f; color: var(--blue); }
+    .badge-green  { background: #14401f; color: var(--green); }
+    .badge-purple { background: #3b1f5e; color: var(--purple); }
+    .badge-yellow { background: #3d2e05; color: var(--yellow); }
+    .badge-teal   { background: #0f2e2b; color: var(--teal); }
+    .badge-orange { background: #3d1f05; color: var(--orange); }
+
+    /* TOC */
+    .toc {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 20px 24px;
+      margin-bottom: 40px;
+    }
+    .toc h3 { color: var(--text-dim); font-size: 11px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 14px; }
+    .toc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 6px; }
+    .toc-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 10px;
+      border-radius: 4px;
+      text-decoration: none;
+      color: var(--text-muted);
+      font-size: 12px;
+      transition: background 0.15s;
+    }
+    .toc-item:hover { background: var(--surface2); color: var(--text); }
+    .toc-num {
+      min-width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    /* FLOW OVERVIEW */
+    .flow-overview {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      flex-wrap: wrap;
+      margin: 20px 0 32px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px;
+    }
+    .flow-node {
+      flex: 1;
+      min-width: 90px;
+      text-align: center;
+      padding: 10px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.4;
+    }
+    .flow-arrow { color: var(--text-dim); font-size: 16px; padding: 0 4px; flex-shrink: 0; }
+    .fn-1 { background: #1e3a5f; color: var(--blue); border: 1px solid var(--blue); }
+    .fn-2 { background: #1a2e14; color: var(--green); border: 1px solid var(--green); }
+    .fn-3 { background: #3d1f05; color: var(--orange); border: 1px solid var(--orange); }
+    .fn-4 { background: #3b1f5e; color: var(--purple); border: 1px solid var(--purple); }
+    .fn-5 { background: #3d2e05; color: var(--yellow); border: 1px solid var(--yellow); }
+    .fn-6 { background: #0f2e2b; color: var(--teal); border: 1px solid var(--teal); }
+    .fn-7 { background: #2e1a0a; color: var(--orange); border: 1px solid var(--orange); }
+    .fn-8 { background: #14401f; color: var(--green); border: 1px solid var(--green); }
+
+    /* PHASE SECTIONS */
+    .phase {
+      margin-bottom: 48px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .phase-header {
+      padding: 18px 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .phase-number {
+      min-width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .phase-title { font-size: 17px; font-weight: 700; }
+    .phase-goal { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .phase-body { padding: 0 24px 24px; }
+
+    .ph-1 .phase-header { background: #0d1e3a; }
+    .ph-1 .phase-number { background: var(--blue); color: var(--bg); }
+    .ph-1 .phase-title  { color: var(--blue); }
+
+    .ph-2 .phase-header { background: #0d2214; }
+    .ph-2 .phase-number { background: var(--green); color: var(--bg); }
+    .ph-2 .phase-title  { color: var(--green); }
+
+    .ph-3 .phase-header { background: #1e1005; }
+    .ph-3 .phase-number { background: var(--orange); color: var(--bg); }
+    .ph-3 .phase-title  { color: var(--orange); }
+
+    .ph-4 .phase-header { background: #1e0f38; }
+    .ph-4 .phase-number { background: var(--purple); color: var(--bg); }
+    .ph-4 .phase-title  { color: var(--purple); }
+
+    .ph-5 .phase-header { background: #1e1702; }
+    .ph-5 .phase-number { background: var(--yellow); color: var(--bg); }
+    .ph-5 .phase-title  { color: var(--yellow); }
+
+    .ph-6 .phase-header { background: #041a18; }
+    .ph-6 .phase-number { background: var(--teal); color: var(--bg); }
+    .ph-6 .phase-title  { color: var(--teal); }
+
+    .ph-7 .phase-header { background: #1e1005; }
+    .ph-7 .phase-number { background: var(--orange); color: var(--bg); }
+    .ph-7 .phase-title  { color: var(--orange); }
+
+    .ph-8 .phase-header { background: #0a2214; }
+    .ph-8 .phase-number { background: var(--green); color: var(--bg); }
+    .ph-8 .phase-title  { color: var(--green); }
+
+    /* STEPS */
+    .steps { margin-top: 20px; display: flex; flex-direction: column; gap: 10px; }
+    .step {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 14px 16px;
+    }
+    .step-badge {
+      min-width: 36px;
+      height: 24px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .step-content { flex: 1; }
+    .step-title { color: var(--text); font-weight: 700; font-size: 13px; margin-bottom: 3px; }
+    .step-detail { color: var(--text-muted); font-size: 12px; line-height: 1.6; }
+    .step-detail code { color: var(--blue); font-size: 11px; background: var(--surface2); padding: 1px 5px; border-radius: 3px; }
+
+    /* TABLES */
+    table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 12px; }
+    th {
+      background: var(--surface2);
+      color: var(--text-dim);
+      text-align: left;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 10px;
+      letter-spacing: 0.5px;
+    }
+    td { padding: 8px 12px; border: 1px solid var(--border); color: var(--text-muted); vertical-align: top; }
+    tr:nth-child(even) td { background: #0f0f0f; }
+    td strong { color: var(--text); }
+    td code { color: var(--blue); font-size: 11px; background: var(--surface2); padding: 1px 5px; border-radius: 3px; }
+    .env-var { color: var(--yellow); font-weight: 700; font-family: monospace; }
+    .status-ok   { color: var(--green); font-weight: 700; }
+    .status-wait { color: var(--yellow); font-weight: 700; }
+    .status-no   { color: var(--red); font-weight: 700; }
+
+    /* CALLOUTS */
+    .callout {
+      border-radius: 0 6px 6px 0;
+      padding: 12px 16px;
+      margin: 16px 0;
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+    .callout-yellow { border-left: 3px solid var(--yellow); background: #1a1500; }
+    .callout-blue   { border-left: 3px solid var(--blue);   background: #0a1628; }
+    .callout-red    { border-left: 3px solid var(--red);    background: #1a0808; }
+    .callout-green  { border-left: 3px solid var(--green);  background: #081a0e; }
+    .callout strong { color: inherit; filter: brightness(1.3); }
+    .callout-yellow strong { color: var(--yellow); }
+    .callout-blue   strong { color: var(--blue); }
+    .callout-red    strong { color: var(--red); }
+    .callout-green  strong { color: var(--green); }
+
+    /* CODE */
+    pre {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 16px;
+      overflow-x: auto;
+      margin: 16px 0;
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--text-muted);
+    }
+    pre .kw  { color: var(--purple); }
+    pre .str { color: var(--green); }
+    pre .cmt { color: var(--text-dim); font-style: italic; }
+    pre .hl  { color: var(--yellow); }
+    pre .ok  { color: var(--green); }
+    pre .err { color: var(--red); }
+
+    /* DEPENDENCY TREE */
+    .dep-tree {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 24px;
+      margin-bottom: 40px;
+    }
+    .dep-tree h3 { color: var(--text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 16px; }
+
+    /* CHECKLIST */
+    .checklist { list-style: none; padding: 0; margin: 12px 0; }
+    .checklist li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .checklist li:last-child { border-bottom: none; }
+    .check-box {
+      min-width: 18px;
+      height: 18px;
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+
+    /* FOOTER */
+    .footer {
+      border-top: 1px solid var(--border);
+      padding-top: 20px;
+      margin-top: 40px;
+      color: var(--text-dim);
+      font-size: 11px;
+      text-align: center;
+    }
+
+    h2 {
+      font-size: 13px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin: 24px 0 12px;
+    }
+    p { color: var(--text-muted); font-size: 13px; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- HEADER -->
+  <div class="header">
+    <h1>Plano de Deploy — Squad Autônomo na Cloud</h1>
+    <p class="subtitle">Guia passo a passo para implantação completa do projeto no Vercel e demais ferramentas. Execute uma fase por vez, na ordem indicada.</p>
+    <div>
+      <span class="badge badge-blue">Fase 1 — Supabase</span>
+      <span class="badge badge-green">Fase 2 — GitHub</span>
+      <span class="badge badge-orange">Fase 3 — Vercel</span>
+      <span class="badge badge-purple">Fase 4 — Anthropic</span>
+      <span class="badge badge-yellow">Fase 5 — Finalizar</span>
+      <span class="badge badge-teal">Fase 6 — Agentes</span>
+      <span class="badge badge-orange">Fase 7 — Usuários</span>
+      <span class="badge badge-green">Fase 8 — Smoke Test</span>
+    </div>
+  </div>
+
+  <!-- TOC -->
+  <div class="toc">
+    <h3>Índice de Fases</h3>
+    <div class="toc-grid">
+      <a href="#fase1" class="toc-item"><span class="toc-num" style="background:#1e3a5f;color:var(--blue)">1</span> Supabase — Banco e Auth</a>
+      <a href="#fase2" class="toc-item"><span class="toc-num" style="background:#14401f;color:var(--green)">2</span> GitHub — Repositório próprio</a>
+      <a href="#fase3" class="toc-item"><span class="toc-num" style="background:#3d1f05;color:var(--orange)">3</span> Vercel — 1º Deploy</a>
+      <a href="#fase4" class="toc-item"><span class="toc-num" style="background:#3b1f5e;color:var(--purple)">4</span> Anthropic — API Key e Webhook</a>
+      <a href="#fase5" class="toc-item"><span class="toc-num" style="background:#3d2e05;color:var(--yellow)">5</span> Finalizar Configurações</a>
+      <a href="#fase6" class="toc-item"><span class="toc-num" style="background:#0f2e2b;color:var(--teal)">6</span> Provisionar Agentes</a>
+      <a href="#fase7" class="toc-item"><span class="toc-num" style="background:#3d1f05;color:var(--orange)">7</span> Configurar Usuários</a>
+      <a href="#fase8" class="toc-item"><span class="toc-num" style="background:#14401f;color:var(--green)">8</span> Smoke Test</a>
+    </div>
+  </div>
+
+  <!-- FLOW OVERVIEW -->
+  <div class="flow-overview">
+    <div class="flow-node fn-1">Fase 1<br/>Supabase</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node fn-2">Fase 2<br/>GitHub</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node fn-3">Fase 3<br/>Vercel<br/><small style="font-weight:400">(obtém URL)</small></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node fn-4">Fase 4<br/>Anthropic<br/><small style="font-weight:400">(usa URL)</small></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node fn-5">Fase 5<br/>Fechar<br/>config</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node fn-6">Fase 6<br/>Agentes</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node fn-7">Fase 7<br/>Usuários</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node fn-8">Fase 8<br/>Smoke<br/>Test</div>
+  </div>
+
+  <div class="callout callout-yellow">
+    <strong>Dependência circular resolvida:</strong> O Vercel precisa da URL de produção para registrar o webhook, mas a URL só existe depois do 1º deploy. Por isso o deploy é feito em dois momentos: Fase 3 (sem webhook) e Fase 5 (com webhook + redeploy). Siga a ordem exata do plano.
+  </div>
+
+  <!-- FASE 1 -->
+  <div class="phase ph-1" id="fase1">
+    <div class="phase-header">
+      <div class="phase-number">1</div>
+      <div>
+        <div class="phase-title">Supabase — Banco de Dados e Autenticação</div>
+        <div class="phase-goal">Objetivo: criar o banco PostgreSQL, rodar o schema e configurar o Magic Link auth na cloud.</div>
+      </div>
+    </div>
+    <div class="phase-body">
+      <p>O Supabase é a espinha dorsal do projeto: guarda features, cards, agentes, gates e métricas. Também é responsável pela autenticação dos usuários e pelo Realtime que atualiza o board sem refresh.</p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step-badge" style="background:#1e3a5f;color:var(--blue)">1.1</div>
+          <div class="step-content">
+            <div class="step-title">Criar projeto no Supabase</div>
+            <div class="step-detail">Acesse <code>supabase.com/dashboard</code> → clique em <strong>New project</strong> → escolha um nome → selecione a região <code>sa-east-1</code> (South America / Brasil para menor latência) → anote a <strong>database password</strong> gerada.</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-badge" style="background:#1e3a5f;color:var(--blue)">1.2</div>
+          <div class="step-content">
+            <div class="step-title">Anotar as 3 chaves do projeto</div>
+            <div class="step-detail">Vá em <strong>Project Settings → API</strong>. Copie e guarde em local seguro:<br/>
+              — <code>Project URL</code> → ex: <code>https://xxxx.supabase.co</code><br/>
+              — <code>anon public key</code> → JWT longo (seguro para o frontend)<br/>
+              — <code>service_role key</code> → JWT longo (⚠ nunca expor no frontend, apenas server-side)
+            </div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-badge" style="background:#1e3a5f;color:var(--blue)">1.3</div>
+          <div class="step-content">
+            <div class="step-title">Rodar o schema SQL</div>
+            <div class="step-detail">No menu lateral clique em <strong>SQL Editor</strong> → cole o conteúdo completo do arquivo <code>supabase/schema.sql</code> (na raiz do projeto) → clique <strong>Run</strong>.<br/>
+            Isso cria todas as tabelas, políticas RLS, publicação Realtime e dados iniciais (stages). Verifique em <strong>Table Editor</strong> se as tabelas apareceram.</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-badge" style="background:#1e3a5f;color:var(--blue)">1.4</div>
+          <div class="step-content">
+            <div class="step-title">Configurar Magic Link (Auth)</div>
+            <div class="step-detail">Vá em <strong>Authentication → Providers → Email</strong> → mantenha <em>Enable Email provider</em> ligado → <strong>desabilite</strong> a opção <em>Confirm email</em> (para o magic link funcionar direto, sem etapa extra de confirmação).</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-badge" style="background:#1e3a5f;color:var(--blue)">1.5</div>
+          <div class="step-content">
+            <div class="step-title">Adicionar Redirect URL provisória</div>
+            <div class="step-detail">Vá em <strong>Authentication → URL Configuration</strong> → em <em>Redirect URLs</em> adicione <code>http://localhost:3000/auth/callback</code>.<br/>
+            A URL de produção do Vercel será adicionada na Fase 5, quando você já tiver o endereço definitivo.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout callout-green">
+        <strong>Resultado esperado:</strong> Projeto Supabase ativo, schema com ~12 tabelas criadas, Auth com magic link habilitado. Você tem as 3 chaves anotadas para usar nas próximas fases.
+      </div>
+    </div>
+  </div>
+
+  <!-- FASE 2 -->
+  <div class="phase ph-2" id="fase2">
+    <div class="phase-header">
+      <div class="phase-number">2</div>
+      <div>
+        <div class="phase-title">GitHub — Repositório Próprio</div>
+        <div class="phase-goal">Objetivo: criar um repo seu no GitHub para hospedar o código, pois o Vercel faz deploy a partir de um repositório Git.</div>
+      </div>
+    </div>
+    <div class="phase-body">
+      <p>O projeto foi clonado de um repositório que não é seu. O Vercel precisa de um repositório onde você tem permissão de escrita (owner ou colaborador). Além disso, os agentes precisam de um GitHub Token para abrir PRs e criar branches nos repositórios-alvo das features.</p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step-badge" style="background:#14401f;color:var(--green)">2.1</div>
+          <div class="step-content">
+            <div class="step-title">Criar novo repositório no GitHub</div>
+            <div class="step-detail">Acesse <code>github.com/new</code> → nome sugerido: <code>squad-autonomo</code> → selecione <strong>Private</strong> (recomendado, pois conterá chaves e prompts proprietários) → clique <strong>Create repository</strong> → NÃO inicializar com README (o projeto já tem conteúdo).</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-badge" style="background:#14401f;color:var(--green)">2.2</div>
+          <div class="step-content">
+            <div class="step-title">Conectar o projeto local ao novo repo</div>
+            <div class="step-detail">No terminal, dentro da pasta do projeto:<br/>
+            <code>git remote add origin https://github.com/SEU_USER/squad-autonomo.git</code></div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-badge" style="background:#14401f;color:var(--green)">2.3</div>
+          <div class="step-content">
+            <div class="step-title">Fazer o push inicial</div>
+            <div class="step-detail">
+            <code>git add .</code><br/>
+            <code>git commit -m "initial: squad autonomo"</code><br/>
+            <code>git push -u origin main</code><br/><br/>
+            O código (sem o <code>.env.local</code>, que está no <code>.gitignore</code>) sobe para o GitHub.</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-badge" style="background:#14401f;color:var(--green)">2.4</div>
+          <div class="step-content">
+            <div class="step-title">Criar GitHub Token para os agentes</div>
+            <div class="step-detail">Acesse <code>github.com/settings/tokens</code> → <strong>Generate new token (classic)</strong> → nome: <code>squad-autonomo-agents</code> → Scopes obrigatórios: <code>repo</code> (acesso total a repositórios) + <code>workflow</code> (para CI/CD) → clique <strong>Generate token</strong> → copie o token <code>ghp_...</code> (aparece uma única vez).</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout callout-yellow">
+        <strong>Atenção:</strong> O token gerado aqui (<code>GITHUB_TOKEN</code>) é o que os agentes usam para operar nos repositórios-alvo das features (clonar, criar branches, abrir PRs). Ele precisa ter acesso a qualquer repo onde você for criar features. Se os repos-alvo forem de uma organização, use um token com permissão de organização.
+      </div>
+
+      <div class="callout callout-green">
+        <strong>Resultado esperado:</strong> Código no seu GitHub, token de acesso anotado.
+      </div>
+    </div>
+  </div>
+
+  <!-- FASE 3 -->
+  <div class="phase ph-3" id="fase3">
+    <div class="phase-header">
+      <div class="phase-number">3</div>
+      <div>
+        <div class="phase-title">Vercel — Primeiro Deploy</div>
+        <div class="phase-goal">Objetivo: publicar o app e obter a URL de produção. O webhook signing key ainda não existe — será adicionado na Fase 5.</div>
+      </div>
+    </div>
+    <div class="phase-body">
+      <p>O Vercel detecta o Next.js automaticamente e faz o build. Neste primeiro deploy, algumas variáveis de ambiente ainda estarão faltando (como o <code>ANTHROPIC_WEBHOOK_SIGNING_KEY</code>), mas o app sobe e nos dá a URL necessária para as próximas fases.</p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step-badge" style="background:#3d1f05;color:var(--orange)">3.1</div>
+          <div class="step-content">
+            <div class="step-title">Importar o projeto no Vercel</div>
+            <div class="step-detail">Acesse <code>vercel.com/new</code> → clique em <strong>Import Git Repository</strong> → selecione o repo criado na Fase 2 → autorize o Vercel a acessar o GitHub se solicitado.</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-badge" style="background:#3d1f05;color:var(--orange)">3.2</div>
+          <div class="step-content">
+            <div class="step-title">Confirmar o framework</div>
+            <div class="step-detail">O Vercel detecta <strong>Next.js</strong> automaticamente. Não é necessário alterar nada nas configurações de build.</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-badge" style="background:#3d1f05;color:var(--orange)">3.3</div>
+          <div class="step-content">
+            <div class="step-title">Adicionar variáveis de ambiente</div>
+            <div class="step-detail">Antes de clicar em Deploy, expanda a seção <strong>Environment Variables</strong> e adicione as variáveis da tabela abaixo. O <code>NEXT_PUBLIC_APP_URL</code> pode ser preenchido agora com o nome que o Vercel vai gerar (ex: <code>https://squad-autonomo.vercel.app</code>) ou ajustado depois.</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-badge" style="background:#3d1f05;color:var(--orange)">3.4</div>
+          <div class="step-content">
+            <div class="step-title">Fazer o Deploy</div>
+            <div class="step-detail">Clique em <strong>Deploy</strong> → aguarde ~2 minutos. O Vercel faz o build do Next.js e publica.</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-badge" style="background:#3d1f05;color:var(--orange)">3.5</div>
+          <div class="step-content">
+            <div class="step-title">Anotar a URL de produção</div>
+            <div class="step-detail">Ao final do deploy, o Vercel exibe a URL. Ex: <code>https://squad-autonomo-xxx.vercel.app</code>. <strong>Guarde esta URL</strong> — será usada na Fase 4 (webhook) e Fase 5 (Supabase).</div>
+          </div>
+        </div>
+      </div>
+
+      <h2>Variáveis a adicionar no Vercel neste momento</h2>
+      <table>
+        <thead>
+          <tr><th>Variável</th><th>Valor</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="env-var">ANTHROPIC_API_KEY</span></td>
+            <td>Obtida na Fase 4 → <code>sk-ant-...</code></td>
+            <td><span class="status-wait">Aguarda Fase 4</span></td>
+          </tr>
+          <tr>
+            <td><span class="env-var">ANTHROPIC_WEBHOOK_SIGNING_KEY</span></td>
+            <td>Obtida na Fase 4 → <code>whsec_...</code></td>
+            <td><span class="status-wait">Aguarda Fase 4</span></td>
+          </tr>
+          <tr>
+            <td><span class="env-var">NEXT_PUBLIC_SUPABASE_URL</span></td>
+            <td>Fase 1.2 → <code>https://xxxx.supabase.co</code></td>
+            <td><span class="status-ok">Disponível</span></td>
+          </tr>
+          <tr>
+            <td><span class="env-var">NEXT_PUBLIC_SUPABASE_ANON_KEY</span></td>
+            <td>Fase 1.2 → <code>eyJ...</code></td>
+            <td><span class="status-ok">Disponível</span></td>
+          </tr>
+          <tr>
+            <td><span class="env-var">SUPABASE_SERVICE_ROLE_KEY</span></td>
+            <td>Fase 1.2 → <code>eyJ...</code></td>
+            <td><span class="status-ok">Disponível</span></td>
+          </tr>
+          <tr>
+            <td><span class="env-var">GITHUB_TOKEN</span></td>
+            <td>Fase 2.4 → <code>ghp_...</code></td>
+            <td><span class="status-ok">Disponível</span></td>
+          </tr>
+          <tr>
+            <td><span class="env-var">NEXT_PUBLIC_APP_URL</span></td>
+            <td>URL do Vercel → <code>https://squad-autonomo-xxx.vercel.app</code></td>
+            <td><span class="status-ok">Disponível após deploy</span></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="callout callout-blue">
+        <strong>Dica:</strong> Você pode fazer o 1º deploy sem o <code>ANTHROPIC_API_KEY</code> e o <code>ANTHROPIC_WEBHOOK_SIGNING_KEY</code>. O app sobe normalmente — apenas as chamadas aos agentes vão falhar até as chaves serem adicionadas na Fase 5 (com redeploy).
+      </div>
+
+      <div class="callout callout-green">
+        <strong>Resultado esperado:</strong> App publicado e acessível na web. URL de produção anotada.
+      </div>
+    </div>
+  </div>
+
+  <!-- FASE 4 -->
+  <div class="phase ph-4" id="fase4">
+    <div class="phase-header">
+      <div class="phase-number">4</div>
+      <div>
+        <div class="phase-title">Anthropic — API Key e Webhook</div>
+        <div class="phase-goal">Objetivo: criar a chave de API e registrar o webhook com a URL real do Vercel.</div>
+      </div>
+    </div>
+    <div class="phase-body">
+      <p>O webhook é o canal pelo qual o Claude avisa o app quando um agente terminou de trabalhar. Sem ele, os cards nunca saem do status "agente trabalhando". O Signing Key garante que apenas a Anthropic consegue chamar o seu endpoint.</p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step-badge" style="background:#3b1f5e;color:var(--purple)">4.1</div>
+          <div class="step-content">
+            <div class="step-title">Criar API Key</div>
+            <div class="step-detail">Acesse <code>console.anthropic.com</code> → menu lateral <strong>API Keys</strong> → clique <strong>Create Key</strong> → nome: <code>squad-autonomo-prod</code> → copie a chave <code>sk-ant-...</code> (aparece uma única vez).</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-badge" style="background:#3b1f5e;color:var(--purple)">4.2</div>
+          <div class="step-content">
+            <div class="step-title">Verificar acesso à beta de Managed Agents</div>
+            <div class="step-detail">Acesse <strong>Settings → Early Access</strong> no console da Anthropic. Confirme que a conta tem acesso ao recurso <code>beta.agents</code>.<br/>Se não aparecer, solicite acesso via formulário de waitlist. Sem esse acesso, o <code>npm run setup-agents</code> na Fase 6 falhará com erro 404 ou permission denied.</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-badge" style="background:#3b1f5e;color:var(--purple)">4.3</div>
+          <div class="step-content">
+            <div class="step-title">Criar o Webhook</div>
+            <div class="step-detail">Ainda no console da Anthropic → <strong>Settings → Webhooks</strong> → clique <strong>Create Webhook</strong>.</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-badge" style="background:#3b1f5e;color:var(--purple)">4.4</div>
+          <div class="step-content">
+            <div class="step-title">Configurar a URL do webhook</div>
+            <div class="step-detail">No campo URL, cole:<br/><code>https://squad-autonomo-xxx.vercel.app/api/webhook/claude</code><br/>(substitua pelo endereço real obtido na Fase 3.5)</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-badge" style="background:#3b1f5e;color:var(--purple)">4.5</div>
+          <div class="step-content">
+            <div class="step-title">Selecionar os eventos</div>
+            <div class="step-detail">Marque obrigatoriamente os dois eventos que o projeto escuta:<br/>
+            — <code>session.status_idled</code> → agente terminou de trabalhar e está ocioso<br/>
+            — <code>session.outcome_evaluation_ended</code> → avaliação de resultado finalizada</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-badge" style="background:#3b1f5e;color:var(--purple)">4.6</div>
+          <div class="step-content">
+            <div class="step-title">Copiar o Signing Key</div>
+            <div class="step-detail">Após clicar em <strong>Create</strong>, o Signing Key aparece <strong>uma única vez</strong> no formato <code>whsec_...</code>. Copie imediatamente e guarde em local seguro. Não é possível recuperar depois — se perder, precisará recriar o webhook.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout callout-red">
+        <strong>Atenção crítica:</strong> O Signing Key (<code>whsec_...</code>) e a API Key (<code>sk-ant-...</code>) aparecem <strong>uma única vez</strong> no momento da criação. Copie e guarde antes de fechar a tela.
+      </div>
+
+      <div class="callout callout-green">
+        <strong>Resultado esperado:</strong> API Key criada, webhook registrado apontando para o Vercel, Signing Key anotado.
+      </div>
+    </div>
+  </div>
+
+  <!-- FASE 5 -->
+  <div class="phase ph-5" id="fase5">
+    <div class="phase-header">
+      <div class="phase-number">5</div>
+      <div>
+        <div class="phase-title">Finalizar Configurações</div>
+        <div class="phase-goal">Objetivo: fechar o ciclo — atualizar Supabase com a URL de produção, adicionar as chaves Anthropic ao Vercel e fazer o redeploy final.</div>
+      </div>
+    </div>
+    <div class="phase-body">
+      <p>Agora que temos a URL do Vercel (Fase 3) e as chaves da Anthropic (Fase 4), podemos finalizar todas as configurações pendentes.</p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step-badge" style="background:#3d2e05;color:var(--yellow)">5.1</div>
+          <div class="step-content">
+            <div class="step-title">Supabase → atualizar Site URL</div>
+            <div class="step-detail">No Supabase → <strong>Authentication → URL Configuration</strong> → campo <em>Site URL</em> → altere para <code>https://squad-autonomo-xxx.vercel.app</code></div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-badge" style="background:#3d2e05;color:var(--yellow)">5.2</div>
+          <div class="step-content">
+            <div class="step-title">Supabase → adicionar Redirect URL de produção</div>
+            <div class="step-detail">Ainda em <em>Redirect URLs</em> → adicione <code>https://squad-autonomo-xxx.vercel.app/auth/callback</code> (mantendo também o <code>localhost</code> adicionado na Fase 1.5 se quiser usar local futuramente).</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-badge" style="background:#3d2e05;color:var(--yellow)">5.3</div>
+          <div class="step-content">
+            <div class="step-title">Vercel → adicionar ANTHROPIC_API_KEY</div>
+            <div class="step-detail">No Vercel → <strong>Project Settings → Environment Variables</strong> → adicione <code>ANTHROPIC_API_KEY = sk-ant-...</code> (obtida na Fase 4.1).</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-badge" style="background:#3d2e05;color:var(--yellow)">5.4</div>
+          <div class="step-content">
+            <div class="step-title">Vercel → adicionar ANTHROPIC_WEBHOOK_SIGNING_KEY</div>
+            <div class="step-detail">Ainda em Environment Variables → adicione <code>ANTHROPIC_WEBHOOK_SIGNING_KEY = whsec_...</code> (obtida na Fase 4.6).</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-badge" style="background:#3d2e05;color:var(--yellow)">5.5</div>
+          <div class="step-content">
+            <div class="step-title">Vercel → Redeploy</div>
+            <div class="step-detail">No Vercel → aba <strong>Deployments</strong> → clique no deploy mais recente → botão <strong>Redeploy</strong>. Isso força o Next.js a carregar as novas variáveis de ambiente. O app estará totalmente funcional após este passo.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout callout-green">
+        <strong>Resultado esperado:</strong> Todas as integrações apontando para a URL correta. Login com magic link funcionando. Webhook recebendo eventos do Claude.
+      </div>
+    </div>
+  </div>
+
+  <!-- FASE 6 -->
+  <div class="phase ph-6" id="fase6">
+    <div class="phase-header">
+      <div class="phase-number">6</div>
+      <div>
+        <div class="phase-title">Provisionar os Agentes</div>
+        <div class="phase-goal">Objetivo: criar os 7 agentes na conta Anthropic e registrar o mapeamento no Supabase de produção.</div>
+      </div>
+    </div>
+    <div class="phase-body">
+      <p>Este é o único passo que ainda roda localmente. O script <code>setup-agents</code> conecta na Anthropic e no Supabase de produção via as variáveis do <code>.env.local</code> — mas não precisa do app rodando, é uma operação de provisionamento única.</p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step-badge" style="background:#0f2e2b;color:var(--teal)">6.1</div>
+          <div class="step-content">
+            <div class="step-title">Verificar o .env.local com todas as chaves de produção</div>
+            <div class="step-detail">Confirme que o <code>.env.local</code> na raiz do projeto tem todas as 7 variáveis preenchidas com valores reais (não placeholders):
+            <code>ANTHROPIC_API_KEY</code>, <code>NEXT_PUBLIC_SUPABASE_URL</code>, <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code>, <code>SUPABASE_SERVICE_ROLE_KEY</code>, <code>GITHUB_TOKEN</code>, <code>NEXT_PUBLIC_APP_URL</code>.</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-badge" style="background:#0f2e2b;color:var(--teal)">6.2</div>
+          <div class="step-content">
+            <div class="step-title">Rodar o setup-agents</div>
+            <div class="step-detail">No terminal na raiz do projeto:<br/><code>npm run setup-agents</code></div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-badge" style="background:#0f2e2b;color:var(--teal)">6.3</div>
+          <div class="step-content">
+            <div class="step-title">Verificar o output esperado</div>
+            <div class="step-detail">O script deve imprimir uma linha por agente:<br/>
+<pre style="margin:8px 0;">
+<span class="ok">created pm -> agt_01Xxx...</span>
+<span class="ok">created tech_lead -> agt_01Yyy...</span>
+<span class="ok">created dev_backend -> agt_01Zzz...</span>
+<span class="ok">created dev_frontend -> agt_01Aaa...</span>
+<span class="ok">created dev_infra -> agt_01Bbb...</span>
+<span class="ok">created code_reviewer -> agt_01Ccc...</span>
+<span class="ok">created qa -> agt_01Ddd...</span>
+done</pre>
+            Se aparecer <code>no-op</code> em vez de <code>created</code>, o agente já existia (script idempotente). Ambos são sucesso.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout callout-yellow">
+        <strong>Sobre idempotência:</strong> O script pode ser rodado quantas vezes quiser. Se o system prompt de um agente não mudou, imprime <code>no-op</code> e não recria. Só cria uma nova versão quando o prompt é alterado em <code>lib/agents.ts</code>.
+      </div>
+
+      <div class="callout callout-green">
+        <strong>Resultado esperado:</strong> 7 agentes criados na conta Anthropic e mapeados no Supabase com <code>is_current = true</code>. O board agora consegue disparar sessions.
+      </div>
+    </div>
+  </div>
+
+  <!-- FASE 7 -->
+  <div class="phase ph-7" id="fase7">
+    <div class="phase-header">
+      <div class="phase-number">7</div>
+      <div>
+        <div class="phase-title">Configurar Usuários</div>
+        <div class="phase-goal">Objetivo: atribuir roles para que os gates humanos funcionem corretamente (cada gate é atribuído a um role específico).</div>
+      </div>
+    </div>
+    <div class="phase-body">
+      <p>Por padrão, todo novo usuário que faz login recebe o role <code>pm</code>. Para que o pipeline funcione completo, você precisa de pelo menos um usuário com cada role que será gate keeper em cada stage.</p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step-badge" style="background:#3d1f05;color:var(--orange)">7.1</div>
+          <div class="step-content">
+            <div class="step-title">Fazer o primeiro login</div>
+            <div class="step-detail">Acesse <code>https://squad-autonomo-xxx.vercel.app</code> → coloque seu email → clique <strong>Entrar com magic link</strong> → verifique o email e clique no link → você será redirecionado para o board.</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-badge" style="background:#3d1f05;color:var(--orange)">7.2</div>
+          <div class="step-content">
+            <div class="step-title">Convidar outros membros do squad (opcional)</div>
+            <div class="step-detail">Cada pessoa acessa o app com seu email e faz login via magic link. Um <code>user_profile</code> é criado automaticamente no primeiro login com role padrão <code>pm</code>.</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-badge" style="background:#3d1f05;color:var(--orange)">7.3</div>
+          <div class="step-content">
+            <div class="step-title">Ajustar roles no Supabase SQL Editor</div>
+            <div class="step-detail">No Supabase → <strong>SQL Editor</strong> → execute conforme necessário:<br/>
+<pre style="margin:8px 0;">
+<span class="kw">UPDATE</span> user_profiles <span class="kw">SET</span> role = <span class="str">'tech_lead'</span> <span class="kw">WHERE</span> name = <span class="str">'Nome do Tech Lead'</span>;
+<span class="kw">UPDATE</span> user_profiles <span class="kw">SET</span> role = <span class="str">'qa'</span>        <span class="kw">WHERE</span> name = <span class="str">'Nome do QA'</span>;
+<span class="kw">UPDATE</span> user_profiles <span class="kw">SET</span> role = <span class="str">'admin'</span>     <span class="kw">WHERE</span> name = <span class="str">'Seu Nome'</span>;</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <h2>Roles disponíveis e suas responsabilidades</h2>
+      <table>
+        <thead><tr><th>Role</th><th>Gate que aprova</th><th>Visão no board</th></tr></thead>
+        <tbody>
+          <tr><td><code>pm</code></td><td>Gate do Discovery (aprova spec do PM Agent)</td><td>Vê todos os cards</td></tr>
+          <tr><td><code>tech_lead</code></td><td>Gate do Planning (aprova ADR do Tech Lead Agent)</td><td>Vê todos os cards</td></tr>
+          <tr><td><code>qa</code></td><td>Gate do QA (aprova relatório do QA Agent)</td><td>Vê todos os cards</td></tr>
+          <tr><td><code>admin</code></td><td>Pode decidir qualquer gate</td><td>Acesso total + /admin/setup</td></tr>
+        </tbody>
+      </table>
+
+      <div class="callout callout-green">
+        <strong>Resultado esperado:</strong> Usuários com roles corretos. O sistema consegue atribuir gates ao responsável de cada etapa.
+      </div>
+    </div>
+  </div>
+
+  <!-- FASE 8 -->
+  <div class="phase ph-8" id="fase8">
+    <div class="phase-header">
+      <div class="phase-number">8</div>
+      <div>
+        <div class="phase-title">Smoke Test — Primeira Feature</div>
+        <div class="phase-goal">Objetivo: validar o pipeline completo de ponta a ponta com uma feature real de teste.</div>
+      </div>
+    </div>
+    <div class="phase-body">
+      <p>O smoke test usa um repositório GitHub real como alvo (pode ser um repo de teste vazio criado por você). O PM Agent vai clonar esse repo, criar um branch, escrever os artefatos e abrir um DRAFT PR.</p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step-badge" style="background:#14401f;color:var(--green)">8.1</div>
+          <div class="step-content">
+            <div class="step-title">Criar uma feature de teste</div>
+            <div class="step-detail">No board → clique em <strong>+ nova feature</strong> → preencha:<br/>
+            — Slug: <code>dark-mode-toggle</code><br/>
+            — Título: <code>Toggle de dark mode no header</code><br/>
+            — Descrição: <code>Usuário pode alternar entre claro/escuro. Salva preferência por usuário.</code><br/>
+            — GitHub repo: <code>seu-user/seu-repo-de-teste</code> (precisa existir e o <code>GITHUB_TOKEN</code> ter acesso)<br/>
+            → Clique em <strong>Criar e disparar PM Agent</strong></div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-badge" style="background:#14401f;color:var(--green)">8.2</div>
+          <div class="step-content">
+            <div class="step-title">Monitorar Discovery</div>
+            <div class="step-detail">Um card aparece na coluna <strong>Discovery</strong> com borda azul e status <em>agente trabalhando</em>. O PM Agent está rodando na Anthropic — clonando o repo e escrevendo o PRD.</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-badge" style="background:#14401f;color:var(--green)">8.3</div>
+          <div class="step-content">
+            <div class="step-title">Aguardar o webhook chegar</div>
+            <div class="step-detail">Em ~2 a 5 minutos o PM Agent termina → a Anthropic chama <code>/api/webhook/claude</code> → o card muda para borda amarela piscando (<em>aguarda revisão</em>) → o board atualiza automaticamente via Supabase Realtime.</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-badge" style="background:#14401f;color:var(--green)">8.4</div>
+          <div class="step-content">
+            <div class="step-title">Verificar o DRAFT PR no GitHub</div>
+            <div class="step-detail">Abra o repo-alvo no GitHub → aba <strong>Pull Requests</strong> → deve existir um DRAFT PR com PRD, Acceptance Criteria e protótipo HTML em <code>docs/features/dark-mode-toggle/</code>.</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-badge" style="background:#14401f;color:var(--green)">8.5</div>
+          <div class="step-content">
+            <div class="step-title">Aprovar ou rejeitar no board</div>
+            <div class="step-detail">
+            — <strong>Aprovar:</strong> arraste o card para a direita (coluna Planning) → modal de confirmação → confirme → o Tech Lead Agent é disparado automaticamente.<br/>
+            — <strong>Rejeitar:</strong> arraste para a esquerda → modal pede motivo → o PM Agent re-executa com o feedback no contexto.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout callout-blue">
+        <strong>Acompanhando os agentes:</strong> Para ver detalhes de execução de cada agente (mensagens, tool calls, tempo, custo), acesse <code>console.anthropic.com → Managed Agents → Sessions</code>. Isso é útil para debugar comportamentos inesperados.
+      </div>
+
+      <div class="callout callout-green">
+        <strong>Resultado esperado:</strong> Pipeline completo funcionando — feature criada, PM Agent executou, webhook chegou, card atualizou, DRAFT PR criado no GitHub. Você está pronto para usar o Squad Autônomo em features reais.
+      </div>
+    </div>
+  </div>
+
+  <!-- DEPENDENCY TREE -->
+  <div class="dep-tree">
+    <h3>Árvore de Dependências entre Fases</h3>
+    <pre>
+Fase 1 — Supabase (banco + auth)
+  └─► Fase 2 — GitHub (repo próprio + token)
+        └─► Fase 3 — Vercel 1º deploy → <span class="hl">obtém URL de produção</span>
+              │
+              ├─► Fase 4 — Anthropic (webhook com URL real + signing key)
+              │
+              └─► Fase 5 — Finalizar (Supabase URLs + Vercel vars + redeploy)
+                    └─► Fase 6 — Provisionar agentes (npm run setup-agents)
+                          └─► Fase 7 — Configurar usuários (roles via SQL)
+                                └─► Fase 8 — Smoke test (primeira feature)</pre>
+  </div>
+
+  <!-- CHECKLIST FINAL -->
+  <div class="dep-tree">
+    <h3>Checklist Final — Pré-Smoke Test</h3>
+    <ul class="checklist">
+      <li><div class="check-box"></div> Supabase: schema.sql executado com sucesso</li>
+      <li><div class="check-box"></div> Supabase: Magic Link desabilitou "Confirm email"</li>
+      <li><div class="check-box"></div> Supabase: Redirect URLs incluem a URL do Vercel</li>
+      <li><div class="check-box"></div> GitHub: repositório próprio criado e código publicado</li>
+      <li><div class="check-box"></div> GitHub: token com scopes repo + workflow anotado</li>
+      <li><div class="check-box"></div> Anthropic: API Key criada e anotada</li>
+      <li><div class="check-box"></div> Anthropic: acesso à beta de Managed Agents confirmado</li>
+      <li><div class="check-box"></div> Anthropic: webhook registrado com URL do Vercel</li>
+      <li><div class="check-box"></div> Anthropic: Signing Key anotado</li>
+      <li><div class="check-box"></div> Vercel: todas as 7 variáveis de ambiente configuradas</li>
+      <li><div class="check-box"></div> Vercel: redeploy realizado após adicionar as chaves Anthropic</li>
+      <li><div class="check-box"></div> Local: .env.local preenchido com todas as chaves de produção</li>
+      <li><div class="check-box"></div> Local: npm run setup-agents executado com sucesso (7 linhas "created")</li>
+      <li><div class="check-box"></div> App: login com magic link funcionando em produção</li>
+      <li><div class="check-box"></div> Usuários: roles configurados no Supabase</li>
+    </ul>
+  </div>
+
+  <div class="footer">
+    Squad Autônomo — Plano de Deploy na Cloud &nbsp;|&nbsp; Gerado em 2026-05-24 &nbsp;|&nbsp;
+    Projeto em <code>C:\devtools\estudos\labs\squad_autonoma_migotto</code>
+  </div>
+
+</div>
+</body>
+</html>

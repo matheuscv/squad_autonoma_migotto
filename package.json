@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "setup-agents": "npx tsx --env-file=.env.local scripts/setup-agents.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.96.0",

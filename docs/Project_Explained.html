@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Squad Autônomo — Documentação da Arquitetura</title>
+  <style>
+    :root {
+      --bg: #0a0a0a;
+      --surface: #141414;
+      --surface2: #1f1f1f;
+      --border: #2a2a2a;
+      --text: #fafafa;
+      --text-muted: #a3a3a3;
+      --text-dim: #737373;
+      --purple: #c084fc;
+      --yellow: #fbbf24;
+      --blue: #60a5fa;
+      --green: #4ade80;
+      --red: #f87171;
+      --orange: #fb923c;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+      font-size: 14px;
+      line-height: 1.7;
+      padding: 40px 20px;
+    }
+    .container { max-width: 960px; margin: 0 auto; }
+
+    /* HEADER */
+    .header {
+      border: 1px solid var(--purple);
+      border-radius: 8px;
+      padding: 32px;
+      margin-bottom: 40px;
+      background: linear-gradient(135deg, #1a0a2e 0%, var(--surface) 100%);
+    }
+    .header h1 {
+      font-size: 28px;
+      color: var(--purple);
+      margin-bottom: 8px;
+      letter-spacing: -0.5px;
+    }
+    .header .subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 700;
+      margin-right: 6px;
+      margin-top: 12px;
+    }
+    .badge-purple { background: #3b1f5e; color: var(--purple); }
+    .badge-blue   { background: #1e3a5f; color: var(--blue); }
+    .badge-green  { background: #14401f; color: var(--green); }
+    .badge-yellow { background: #3d2e05; color: var(--yellow); }
+
+    /* SECTIONS */
+    section { margin-bottom: 40px; }
+    h2 {
+      font-size: 16px;
+      color: var(--purple);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      margin-bottom: 20px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    h3 {
+      font-size: 14px;
+      color: var(--yellow);
+      margin: 20px 0 10px;
+    }
+    p { color: var(--text-muted); margin-bottom: 12px; }
+    strong { color: var(--text); }
+
+    /* TABLES */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 20px;
+      font-size: 13px;
+    }
+    th {
+      background: var(--surface2);
+      color: var(--text-dim);
+      text-align: left;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 11px;
+      letter-spacing: 0.5px;
+    }
+    td {
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      vertical-align: top;
+    }
+    tr:nth-child(even) td { background: #0f0f0f; }
+    td strong { color: var(--text); }
+    td code { color: var(--blue); font-size: 12px; }
+
+    /* CODE BLOCKS */
+    pre {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 16px;
+      overflow-x: auto;
+      margin-bottom: 16px;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+    code { color: var(--green); }
+    pre code { color: var(--text-muted); }
+    .kw  { color: var(--purple); }
+    .str { color: var(--green); }
+    .cmt { color: var(--text-dim); font-style: italic; }
+    .fn  { color: var(--blue); }
+    .num { color: var(--orange); }
+
+    /* PIPELINE */
+    .pipeline {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      margin: 20px 0;
+      flex-wrap: wrap;
+    }
+    .stage {
+      flex: 1;
+      min-width: 100px;
+      padding: 14px 10px;
+      text-align: center;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .arrow {
+      color: var(--text-dim);
+      font-size: 18px;
+      padding: 0 4px;
+    }
+    .s-discovery   { background: #2e1a3e; color: var(--purple); border: 1px solid var(--purple); }
+    .s-planning    { background: #3d2e05; color: var(--yellow); border: 1px solid var(--yellow); }
+    .s-development { background: #1e3a5f; color: var(--blue);   border: 1px solid var(--blue); }
+    .s-qa          { background: #14401f; color: var(--green);  border: 1px solid var(--green); }
+    .s-done        { background: #1c1c1c; color: var(--text-dim); border: 1px solid var(--border); }
+
+    /* AGENTS */
+    .agents-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 12px;
+      margin: 16px 0;
+    }
+    .agent-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 16px;
+    }
+    .agent-card:hover { border-color: var(--purple); }
+    .agent-role { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+    .agent-name { font-size: 14px; color: var(--text); font-weight: 700; margin-bottom: 6px; }
+    .agent-stage { font-size: 11px; margin-bottom: 8px; }
+    .agent-outputs { font-size: 11px; color: var(--text-muted); }
+    .agent-outputs li { margin-left: 16px; }
+
+    /* ENV TABLE */
+    .env-var { color: var(--yellow); font-weight: 700; }
+    .env-source { color: var(--blue); font-size: 11px; }
+
+    /* FLOW */
+    .flow-step {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 12px;
+      align-items: flex-start;
+    }
+    .step-num {
+      min-width: 28px;
+      height: 28px;
+      background: var(--purple);
+      color: var(--bg);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 12px;
+      margin-top: 2px;
+    }
+    .step-body { flex: 1; }
+    .step-body strong { color: var(--text); display: block; margin-bottom: 2px; }
+    .step-body span { color: var(--text-muted); font-size: 12px; }
+
+    /* SCHEMA */
+    .schema-table td:first-child { color: var(--blue); font-weight: 700; min-width: 200px; }
+    .schema-table td:last-child  { font-size: 11px; color: var(--text-dim); }
+
+    /* FOOTER */
+    .footer {
+      border-top: 1px solid var(--border);
+      padding-top: 20px;
+      margin-top: 40px;
+      color: var(--text-dim);
+      font-size: 11px;
+      text-align: center;
+    }
+
+    /* CALLOUT */
+    .callout {
+      border-left: 3px solid var(--yellow);
+      background: #1a1500;
+      padding: 12px 16px;
+      border-radius: 0 6px 6px 0;
+      margin: 16px 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .callout strong { color: var(--yellow); }
+
+    /* NAV */
+    .toc {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 20px 24px;
+      margin-bottom: 40px;
+    }
+    .toc h3 { color: var(--text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+    .toc ol { padding-left: 20px; }
+    .toc li { margin-bottom: 4px; }
+    .toc a { color: var(--blue); text-decoration: none; font-size: 13px; }
+    .toc a:hover { color: var(--purple); }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- HEADER -->
+  <div class="header">
+    <h1>Squad Autônomo</h1>
+    <p class="subtitle">Documentação completa de arquitetura, stack e funcionalidades</p>
+    <div>
+      <span class="badge badge-purple">Next.js 14</span>
+      <span class="badge badge-blue">Anthropic Managed Agents</span>
+      <span class="badge badge-green">Supabase</span>
+      <span class="badge badge-yellow">Vercel</span>
+    </div>
+  </div>
+
+  <!-- TOC -->
+  <div class="toc">
+    <h3>Índice</h3>
+    <ol>
+      <li><a href="#razao">Razão de Existência</a></li>
+      <li><a href="#stack">Stack Técnica</a></li>
+      <li><a href="#arquitetura">Arquitetura Geral</a></li>
+      <li><a href="#pipeline">Pipeline de Desenvolvimento</a></li>
+      <li><a href="#agentes">Agentes Claude</a></li>
+      <li><a href="#funcionalidades">Funcionalidades</a></li>
+      <li><a href="#schema">Schema do Banco de Dados</a></li>
+      <li><a href="#fluxo">Fluxo de Execução</a></li>
+      <li><a href="#metricas">Métricas Rastreadas</a></li>
+      <li><a href="#ferramentas">Ferramentas Externas</a></li>
+      <li><a href="#env">Variáveis de Ambiente</a></li>
+      <li><a href="#local">Subir Local</a></li>
+      <li><a href="#mcp">MCPs, Skills e Plugins</a></li>
+    </ol>
+  </div>
+
+  <!-- RAZÃO -->
+  <section id="razao">
+    <h2>1. Razão de Existência</h2>
+    <p>
+      O <strong>Squad Autônomo</strong> é uma aplicação que orquestra um pipeline completo de desenvolvimento de software
+      onde <strong>agentes Claude trabalham como um squad de engenharia autônomo</strong>, em pair-programming com humanos
+      especialistas, através de um Kanban visual.
+    </p>
+    <p>
+      A proposta é transformar uma <em>feature request</em> em código no repositório GitHub passando pelas etapas de
+      <strong>PM → Tech Lead → Devs (paralelo) → QA</strong>, com <strong>gates de aprovação humana</strong> em cada etapa.
+      Os agentes trabalham de forma assíncrona no GitHub enquanto os humanos aprovam ou rejeitam via drag-and-drop no board.
+    </p>
+    <div class="callout">
+      <strong>Em resumo:</strong> É um sistema que substitui tarefas repetitivas de engenharia (spec, decomposição, implementação, testes)
+      por agentes Claude especializados, mantendo o humano no controle via gates de revisão obrigatórios.
+    </div>
+  </section>
+
+  <!-- STACK -->
+  <section id="stack">
+    <h2>2. Stack Técnica</h2>
+    <table>
+      <thead>
+        <tr><th>Camada</th><th>Tecnologia</th><th>Versão</th><th>Papel</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Frontend</strong></td><td>Next.js (App Router)</td><td>14.2.35</td><td>UI principal, API routes, middleware</td></tr>
+        <tr><td><strong>React</strong></td><td>React + React DOM</td><td>18.3.1</td><td>Componentes, estado, realtime</td></tr>
+        <tr><td><strong>Estilo</strong></td><td>Tailwind CSS</td><td>3.4.15</td><td>Design system dark, JetBrains Mono</td></tr>
+        <tr><td><strong>Drag-and-drop</strong></td><td>@dnd-kit/core + sortable</td><td>6.1 / 8.0</td><td>Kanban interativo com gates</td></tr>
+        <tr><td><strong>Auth + DB</strong></td><td>Supabase</td><td>2.45.4</td><td>PostgreSQL, Magic Link, Realtime</td></tr>
+        <tr><td><strong>Agentes IA</strong></td><td>Anthropic SDK</td><td>0.96.0</td><td>Managed Agents (beta), Webhooks</td></tr>
+        <tr><td><strong>Tipagem</strong></td><td>TypeScript</td><td>5.7.2</td><td>Strict mode em todo o projeto</td></tr>
+        <tr><td><strong>Deploy</strong></td><td>Vercel</td><td>—</td><td>Hospedagem Next.js + Edge Functions</td></tr>
+        <tr><td><strong>Código dos agentes</strong></td><td>GitHub via MCP</td><td>—</td><td>Clone, branches, commits, PRs</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ARQUITETURA -->
+  <section id="arquitetura">
+    <h2>3. Arquitetura Geral</h2>
+    <pre><code>┌──────────────────────────────────────────────────────┐
+│                    FRONTEND                           │
+│      Next.js 14 + Tailwind (App Router)               │
+│   Board Kanban (dnd-kit) — Realtime via Supabase     │
+└────────────────────┬─────────────────────────────────┘
+                     │ fetch / Server Actions
+┌────────────────────▼─────────────────────────────────┐
+│               API Routes (Next.js)                    │
+│  POST /api/features           → criar feature         │
+│  POST /api/cards/[id]/move    → mover no board        │
+│  POST /api/cards/[id]/chat    → chat com agente       │
+│  POST /api/cards/[id]/complete → avançar stage        │
+│  POST /api/gates/[id]/decide  → aprovar / rejeitar    │
+│  POST /api/webhook/claude     → receber eventos Claude│
+└────────────────────┬─────────────────────────────────┘
+                     │ chamadas SDK
+┌────────────────────▼─────────────────────────────────┐
+│           ORCHESTRATOR (lib/orchestrator.ts)          │
+│  startStageSession() — moveCardToStage()              │
+│  advanceCard() — chatWithAgent()                      │
+│  getAgentForStage() — getProjectContextBlock()        │
+└────────────┬───────────────────────┬─────────────────┘
+             │                       │
+┌────────────▼──────────┐   ┌────────▼────────────────┐
+│  ANTHROPIC            │   │  SUPABASE (PostgreSQL)   │
+│  Managed Agents (7)   │   │  features, cards, gates  │
+│  Sessions versioned   │   │  agents, metrics, chat   │
+│  Webhook → idle event │   │  Auth + Realtime         │
+└────────────────┬──────┘   └─────────────────────────┘
+                 │ MCP GitHub
+┌────────────────▼──────────────────────────────────────┐
+│              GITHUB REPOSITORY                         │
+│  Clone → branch → commit → DRAFT PR → sub-issues      │
+└───────────────────────────────────────────────────────┘</code></pre>
+  </section>
+
+  <!-- PIPELINE -->
+  <section id="pipeline">
+    <h2>4. Pipeline de Desenvolvimento</h2>
+    <p>Cada feature percorre 5 etapas. Cada etapa possui um card com gate de aprovação humana obrigatório.</p>
+
+    <div class="pipeline">
+      <div class="stage s-discovery">Discovery<br/><small>PM Agent</small></div>
+      <div class="arrow">→</div>
+      <div class="stage s-planning">Planning<br/><small>Tech Lead</small></div>
+      <div class="arrow">→</div>
+      <div class="stage s-development">Development<br/><small>4 Dev Agents</small></div>
+      <div class="arrow">→</div>
+      <div class="stage s-qa">QA<br/><small>QA Agent</small></div>
+      <div class="arrow">→</div>
+      <div class="stage s-done">Done<br/><small>Concluído</small></div>
+    </div>
+
+    <h3>Estados de um Card</h3>
+    <table>
+      <thead><tr><th>Status</th><th>Significado visual</th><th>Ação do humano</th></tr></thead>
+      <tbody>
+        <tr><td><code>queued</code></td><td>Aguardando na fila</td><td>—</td></tr>
+        <tr><td><code>running</code></td><td>Borda azul — agente trabalhando</td><td>Aguardar</td></tr>
+        <tr><td><code>awaiting_review</code></td><td>Borda amarela piscando</td><td>Drag direita = aprovar / Drag esquerda = rejeitar</td></tr>
+        <tr><td><code>approved</code></td><td>Verde — congelado</td><td>—</td></tr>
+        <tr><td><code>rejected</code></td><td>Vermelho — volta com feedback</td><td>—</td></tr>
+        <tr><td><code>done</code></td><td>Cinza — concluído</td><td>—</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout">
+      <strong>Regra:</strong> Drag só funciona em cards com status <code>awaiting_review</code>.
+      Card com agente rodando ou já aprovado é bloqueado para drag.
+    </div>
+  </section>
+
+  <!-- AGENTES -->
+  <section id="agentes">
+    <h2>5. Agentes Claude</h2>
+    <p>7 agentes versionados deployados na API Anthropic (Managed Agents beta). Cada um tem system prompt específico e roda de forma assíncrona via sessions.</p>
+
+    <div class="agents-grid">
+      <div class="agent-card">
+        <div class="agent-role">Role: pm</div>
+        <div class="agent-name">PM Agent</div>
+        <div class="agent-stage" style="color:var(--purple)">Stage: Discovery</div>
+        <div class="agent-outputs">Entregáveis:
+          <ul>
+            <li>PRD (docs/features/&lt;slug&gt;/prd.md)</li>
+            <li>Acceptance Criteria (Gherkin)</li>
+            <li>Protótipo HTML</li>
+            <li>Branch + DRAFT PR</li>
+          </ul>
+        </div>
+      </div>
+      <div class="agent-card">
+        <div class="agent-role">Role: tech_lead</div>
+        <div class="agent-name">Tech Lead Agent</div>
+        <div class="agent-stage" style="color:var(--yellow)">Stage: Planning</div>
+        <div class="agent-outputs">Entregáveis:
+          <ul>
+            <li>ADR (decisões arquiteturais)</li>
+            <li>Decomposição em chunks</li>
+            <li>Sub-issues no GitHub</li>
+            <li>Dependências entre repos</li>
+          </ul>
+        </div>
+      </div>
+      <div class="agent-card">
+        <div class="agent-role">Role: dev_backend</div>
+        <div class="agent-name">Dev Agent — Backend</div>
+        <div class="agent-stage" style="color:var(--blue)">Stage: Development</div>
+        <div class="agent-outputs">Entregáveis:
+          <ul>
+            <li>Implementação de chunks backend</li>
+            <li>Branch + commit + DRAFT PR</li>
+          </ul>
+        </div>
+      </div>
+      <div class="agent-card">
+        <div class="agent-role">Role: dev_frontend</div>
+        <div class="agent-name">Dev Agent — Frontend</div>
+        <div class="agent-stage" style="color:var(--blue)">Stage: Development</div>
+        <div class="agent-outputs">Entregáveis:
+          <ul>
+            <li>Implementação de chunks frontend</li>
+            <li>Branch + commit + DRAFT PR</li>
+          </ul>
+        </div>
+      </div>
+      <div class="agent-card">
+        <div class="agent-role">Role: dev_infra</div>
+        <div class="agent-name">Dev Agent — Infra</div>
+        <div class="agent-stage" style="color:var(--blue)">Stage: Development</div>
+        <div class="agent-outputs">Entregáveis:
+          <ul>
+            <li>Configurações de infraestrutura</li>
+            <li>Migrations, CI/CD, configs</li>
+          </ul>
+        </div>
+      </div>
+      <div class="agent-card">
+        <div class="agent-role">Role: dev_data</div>
+        <div class="agent-name">Dev Agent — Data</div>
+        <div class="agent-stage" style="color:var(--blue)">Stage: Development</div>
+        <div class="agent-outputs">Entregáveis:
+          <ul>
+            <li>Schemas, queries, migrations</li>
+            <li>Contratos de dados entre repos</li>
+          </ul>
+        </div>
+      </div>
+      <div class="agent-card">
+        <div class="agent-role">Role: qa</div>
+        <div class="agent-name">QA Agent</div>
+        <div class="agent-stage" style="color:var(--green)">Stage: QA</div>
+        <div class="agent-outputs">Entregáveis:
+          <ul>
+            <li>Execução dos ACs (Gherkin)</li>
+            <li>Cobertura de testes (%)</li>
+            <li>Relatório de qualidade</li>
+            <li>Métricas finais do card</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <h3>Como os agentes são versionados</h3>
+    <pre><code><span class="cmt">// scripts/setup-agents.ts — idempotente</span>
+<span class="kw">for</span> (<span class="kw">const</span> def <span class="kw">of</span> BUILTIN_AGENTS) {
+  <span class="kw">const</span> agent = <span class="kw">await</span> anthropic.beta.agents.<span class="fn">create</span>({ ...def });
+  <span class="cmt">// Salva no Supabase com is_current = true</span>
+  <span class="cmt">// Versão anterior: is_current = false (histórico preservado)</span>
+}
+
+<span class="cmt">// Recuperação por stage em runtime</span>
+<span class="kw">const</span> agent = <span class="kw">await</span> supabase
+  .from(<span class="str">"agents"</span>)
+  .select(<span class="str">"*"</span>)
+  .eq(<span class="str">"role"</span>, stageRole)
+  .eq(<span class="str">"is_current"</span>, <span class="kw">true</span>);</code></pre>
+
+    <h3>Contexto injetado em cada agente</h3>
+    <pre><code><span class="cmt">// lib/orchestrator.ts → getProjectContextBlock(projectId)</span>
+--- PROJECT CONTEXT ---
+Application type: EXISTING | greenfield
+Tech stack: Next 14, Tailwind, Supabase
+Instructions file: CLAUDE.md (lido do repo)
+
+<span class="cmt">// Se EXISTING:</span>
+- Read CLAUDE.md e knowledge base
+- Respeite arquitetura e convenções existentes
+- Prefira menor mudança, backward compatible
+- Se tocar build/deploy/migrations → flag ⚠ SENSITIVE AREA
+
+<span class="cmt">// Multi-repo:</span>
+- Feature pode tocar múltiplos repositórios
+- Respeite depends_on declarados
+- Mantenha contratos de API/eventos/schemas compatíveis
+
+--- KNOWLEDGE BASE ---
+(conteúdo do .claude/KNOWLEDGE.md do projeto)
+
+--- REPO DEPENDENCIES ---
+- backend (depends on: shared)
+- frontend (depends on: shared, backend)</code></pre>
+  </section>
+
+  <!-- FUNCIONALIDADES -->
+  <section id="funcionalidades">
+    <h2>6. Funcionalidades Existentes</h2>
+    <table>
+      <thead><tr><th>Funcionalidade</th><th>Arquivo</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Board Kanban</strong> (5 colunas com cores por stage)</td><td><code>components/Board.tsx</code></td></tr>
+        <tr><td><strong>Drag-and-drop</strong> com gates (direita = aprovar, esquerda = rejeitar)</td><td><code>components/Board.tsx</code></td></tr>
+        <tr><td><strong>Criação de feature</strong> (slug, título, descrição, repo GitHub)</td><td><code>components/CreateFeatureDialog.tsx</code></td></tr>
+        <tr><td><strong>Painel de detalhe do card</strong> (artefatos, chat, métricas, gate)</td><td><code>components/CardDetailPanel.tsx</code></td></tr>
+        <tr><td><strong>Chat com agente</strong> (refinamento inline por card)</td><td><code>app/api/cards/[id]/chat/route.ts</code></td></tr>
+        <tr><td><strong>Pipeline orquestrado</strong> (start / advance / move por stage)</td><td><code>lib/orchestrator.ts</code></td></tr>
+        <tr><td><strong>Webhook Anthropic</strong> (HMAC signed, recebe session idle)</td><td><code>app/api/webhook/claude/route.ts</code></td></tr>
+        <tr><td><strong>Gates humanos</strong> (approve / reject com motivo obrigatório)</td><td><code>app/api/gates/[id]/decide/route.ts</code></td></tr>
+        <tr><td><strong>7 Agentes versionados</strong> (specs + system prompts)</td><td><code>lib/agents.ts</code></td></tr>
+        <tr><td><strong>Métricas por card</strong> (cycle time, custo tokens + horas humanas, cobertura)</td><td><code>lib/metrics.ts</code></td></tr>
+        <tr><td><strong>Auth Magic Link</strong> via Supabase (sem senha)</td><td><code>app/login/page.tsx</code></td></tr>
+        <tr><td><strong>Realtime updates</strong> (Supabase Postgres Changes) + polling 15s fallback</td><td><code>components/Board.tsx</code></td></tr>
+        <tr><td><strong>Setup de agentes CLI</strong> (seed + deploy no Claude, idempotente)</td><td><code>scripts/setup-agents.ts</code></td></tr>
+        <tr><td><strong>Multi-repo support</strong> (dependências declaradas entre repos)</td><td><code>lib/orchestrator.ts</code></td></tr>
+        <tr><td><strong>Injeção de contexto</strong> (CLAUDE.md + knowledge base por projeto)</td><td><code>lib/orchestrator.ts</code></td></tr>
+        <tr><td><strong>Admin setup</strong> (configuração inicial do projeto)</td><td><code>app/admin/setup/page.tsx</code></td></tr>
+        <tr><td><strong>Dashboard de métricas</strong> (em desenvolvimento)</td><td><code>app/dashboards/page.tsx</code></td></tr>
+        <tr><td><strong>Editor de agentes</strong> (editar system prompts via UI)</td><td><code>components/AgentEditor.tsx</code></td></tr>
+        <tr><td><strong>Migrações incrementais</strong> do schema (v3 → v15)</td><td><code>supabase/*.sql</code></td></tr>
+        <tr><td><strong>Proteção de rotas</strong> (auth middleware + bypass para webhook)</td><td><code>middleware.ts</code></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- SCHEMA -->
+  <section id="schema">
+    <h2>7. Schema do Banco de Dados (Supabase / PostgreSQL)</h2>
+    <table class="schema-table">
+      <thead><tr><th>Tabela</th><th>Colunas principais</th><th>Papel</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>user_profiles</td>
+          <td><code>id, name, role (pm|tech_lead|qa|admin)</code></td>
+          <td>Extensão de auth.users com roles do squad</td>
+        </tr>
+        <tr>
+          <td>projects</td>
+          <td><code>id, name, sigla, app_type, tech_stack, github_repo, default_base_branch</code></td>
+          <td>Projeto de software monitorado</td>
+        </tr>
+        <tr>
+          <td>stages</td>
+          <td><code>code (PK), label, sort_order, requires_role</code></td>
+          <td>discovery / planning / development / qa / done</td>
+        </tr>
+        <tr>
+          <td>features</td>
+          <td><code>id, slug (UNIQUE), title, description, current_stage, claude_environment_id</code></td>
+          <td>Feature sendo desenvolvida</td>
+        </tr>
+        <tr>
+          <td>cards</td>
+          <td><code>id, feature_id, stage, status, claude_session_id, claude_agent_id</code><br/><code>UNIQUE(feature_id, stage)</code></td>
+          <td>Instância de um agente para uma feature em um stage</td>
+        </tr>
+        <tr>
+          <td>human_gates</td>
+          <td><code>id, card_id, assignee_id, summary, artifacts_json, decision, decision_reason</code></td>
+          <td>Gate de aprovação humana — aprovado ou rejeitado</td>
+        </tr>
+        <tr>
+          <td>agents</td>
+          <td><code>id, role, claude_agent_id, claude_agent_version, is_current</code></td>
+          <td>Mapeamento versionado dos agentes Anthropic</td>
+        </tr>
+        <tr>
+          <td>agent_definitions</td>
+          <td><code>id, project_id, role, name, stage, model, system_prompt, enabled</code></td>
+          <td>Specs completas dos agentes (editáveis via UI)</td>
+        </tr>
+        <tr>
+          <td>card_metrics</td>
+          <td><code>cycle_time_hours, gates_total, gates_rejected, first_pass, test_coverage_pct, total_cost</code></td>
+          <td>Métricas calculadas por card ao final</td>
+        </tr>
+        <tr>
+          <td>card_chat_messages</td>
+          <td><code>id, card_id, session_id, role (user|agent|system), content, images_json</code></td>
+          <td>Histórico de chat entre humano e agente por card</td>
+        </tr>
+        <tr>
+          <td>webhook_events</td>
+          <td><code>id, event_type, payload (JSONB), processed_at, error</code></td>
+          <td>Audit trail de todos os eventos recebidos do Claude</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- FLUXO -->
+  <section id="fluxo">
+    <h2>8. Fluxo de Execução Completo</h2>
+
+    <h3>Fase 1 — Criação da Feature (Discovery)</h3>
+    <div class="flow-step"><div class="step-num">1</div><div class="step-body"><strong>Humano clica "+ nova feature"</strong><span>Preenche slug, título, descrição, repo GitHub alvo</span></div></div>
+    <div class="flow-step"><div class="step-num">2</div><div class="step-body"><strong>POST /api/features</strong><span>Cria feature + card (stage=discovery, status=queued) no Supabase</span></div></div>
+    <div class="flow-step"><div class="step-num">3</div><div class="step-body"><strong>startStageSession(cardId, "discovery")</strong><span>Orquestrador busca PM Agent (is_current=true) e cria session no Claude com kickoff message</span></div></div>
+    <div class="flow-step"><div class="step-num">4</div><div class="step-body"><strong>PM Agent executa</strong><span>Clona repo via MCP GitHub → escreve PRD + ACs + protótipo → abre DRAFT PR → session fica ociosa</span></div></div>
+    <div class="flow-step"><div class="step-num">5</div><div class="step-body"><strong>Webhook Anthropic chega</strong><span>POST /api/webhook/claude com HMAC → cria human_gate → card.status = awaiting_review</span></div></div>
+    <div class="flow-step"><div class="step-num">6</div><div class="step-body"><strong>Supabase Realtime dispara</strong><span>Board atualiza em tempo real → card pisca com borda amarela</span></div></div>
+
+    <h3>Fase 2 — Gate de Aprovação</h3>
+    <div class="flow-step"><div class="step-num">7</div><div class="step-body"><strong>PM (humano) revisa o PR no GitHub</strong><span>Lê PRD, ACs, protótipos. Decide se aprova ou rejeita.</span></div></div>
+    <div class="flow-step"><div class="step-num">8a</div><div class="step-body"><strong>Drag → direita (aprovação)</strong><span>POST /api/gates/[id]/decide {decision:"approved"} → moveCardToStage("planning") → PM Agent disparado</span></div></div>
+    <div class="flow-step"><div class="step-num">8b</div><div class="step-body"><strong>Drag ← esquerda (rejeição)</strong><span>Modal pede motivo → {decision:"rejected", reason:"..."} → card volta para discovery com feedback no contexto → PM Agent re-executa</span></div></div>
+
+    <h3>Fases 3-5 — Repetição do Ciclo por Stage</h3>
+    <p>O mesmo ciclo se repete para Planning (Tech Lead Agent), Development (4 Dev Agents paralelos) e QA (QA Agent). Cada stage tem seu especialista humano como gate keeper.</p>
+
+    <pre><code>Feature criada
+  └─► [PM Agent] ──gate PM──► [Tech Lead Agent] ──gate TL──►
+      [Dev Backend]  ─┐
+      [Dev Frontend] ─┤ paralelo ──gate Dev Lead──►
+      [Dev Infra]    ─┤
+      [Dev Data]     ─┘
+      [QA Agent] ──gate QA──► DONE</code></pre>
+  </section>
+
+  <!-- MÉTRICAS -->
+  <section id="metricas">
+    <h2>9. Métricas Rastreadas</h2>
+    <table>
+      <thead><tr><th>Métrica</th><th>Como é calculada</th></tr></thead>
+      <tbody>
+        <tr><td><strong>cycle_time_hours</strong></td><td>Tempo de discovery (started_at) até done (completed_at) em horas</td></tr>
+        <tr><td><strong>gates_total</strong></td><td>Total de gates com decisão registrada</td></tr>
+        <tr><td><strong>gates_rejected</strong></td><td>Quantas rejeições ocorreram (retrabalo)</td></tr>
+        <tr><td><strong>first_pass</strong></td><td>Boolean — foi aprovado de primeira em todos os gates?</td></tr>
+        <tr><td><strong>test_coverage_pct</strong></td><td>Percentual medido pelo QA Agent</td></tr>
+        <tr><td><strong>human_hours</strong></td><td>0.25h por gate decidido (estimativa)</td></tr>
+        <tr><td><strong>input_tokens / output_tokens</strong></td><td>Tokens Anthropic consumidos no total</td></tr>
+        <tr><td><strong>total_cost</strong></td><td>(human_hours × hourly_rate) + (tokens × token_price)</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- FERRAMENTAS EXTERNAS -->
+  <section id="ferramentas">
+    <h2>10. Ferramentas Externas</h2>
+    <table>
+      <thead><tr><th>Ferramenta</th><th>Papel no sistema</th><th>Configuração</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>Supabase</strong></td>
+          <td>PostgreSQL (dados), Magic Link (auth), Realtime (subscriptions), RLS (segurança por usuário)</td>
+          <td>Free tier — criar projeto em supabase.com, rodar <code>supabase/schema.sql</code></td>
+        </tr>
+        <tr>
+          <td><strong>Anthropic</strong></td>
+          <td>7 Managed Agents (beta), sessões assíncronas, webhooks (session idle events), versionamento de agents</td>
+          <td>API key + webhook registrado apontando para <code>/api/webhook/claude</code></td>
+        </tr>
+        <tr>
+          <td><strong>GitHub</strong></td>
+          <td>Repositório alvo — agentes fazem clone, criam branches, commits, abrem DRAFT PRs e sub-issues</td>
+          <td>Token classic com scopes <code>repo</code> + <code>workflow</code></td>
+        </tr>
+        <tr>
+          <td><strong>Vercel</strong></td>
+          <td>Hospedagem do Next.js, Edge Functions, environment variables</td>
+          <td>Deploy automático via git push, ou CLI <code>vercel --prod</code></td>
+        </tr>
+        <tr>
+          <td><strong>GitHub MCP</strong> (nativo Claude)</td>
+          <td>Ferramenta que os agentes usam para executar git ops dentro das sessions Anthropic</td>
+          <td>Injetado via <code>GITHUB_TOKEN</code> no contexto dos agentes</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ENV -->
+  <section id="env">
+    <h2>11. Variáveis de Ambiente Necessárias</h2>
+    <table>
+      <thead><tr><th>Variável</th><th>Onde obter</th><th>Obrigatória?</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><span class="env-var">ANTHROPIC_API_KEY</span></td>
+          <td><span class="env-source">console.anthropic.com → API Keys</span></td>
+          <td>Sim</td>
+        </tr>
+        <tr>
+          <td><span class="env-var">ANTHROPIC_WEBHOOK_SIGNING_KEY</span></td>
+          <td><span class="env-source">console.anthropic.com → Settings → Webhooks (aparece UMA vez)</span></td>
+          <td>Sim (produção) / Opcional local</td>
+        </tr>
+        <tr>
+          <td><span class="env-var">NEXT_PUBLIC_SUPABASE_URL</span></td>
+          <td><span class="env-source">supabase.com → Project Settings → API → Project URL</span></td>
+          <td>Sim</td>
+        </tr>
+        <tr>
+          <td><span class="env-var">NEXT_PUBLIC_SUPABASE_ANON_KEY</span></td>
+          <td><span class="env-source">supabase.com → Project Settings → API → anon public key</span></td>
+          <td>Sim</td>
+        </tr>
+        <tr>
+          <td><span class="env-var">SUPABASE_SERVICE_ROLE_KEY</span></td>
+          <td><span class="env-source">supabase.com → Project Settings → API → service_role key ⚠</span></td>
+          <td>Sim (nunca expor no frontend)</td>
+        </tr>
+        <tr>
+          <td><span class="env-var">GITHUB_TOKEN</span></td>
+          <td><span class="env-source">github.com/settings/tokens → classic → scopes: repo + workflow</span></td>
+          <td>Sim</td>
+        </tr>
+        <tr>
+          <td><span class="env-var">NEXT_PUBLIC_APP_URL</span></td>
+          <td><span class="env-source">http://localhost:3000 (local) ou https://xxx.vercel.app (prod)</span></td>
+          <td>Sim</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="callout">
+      <strong>Arquivo criado:</strong> <code>.env.local</code> na raiz do projeto com todas as variáveis e instruções de onde obtê-las.
+    </div>
+  </section>
+
+  <!-- LOCAL -->
+  <section id="local">
+    <h2>12. Como Subir o Projeto Localmente</h2>
+
+    <h3>Pré-requisitos</h3>
+    <ul style="color:var(--text-muted); padding-left:20px; margin-bottom:16px;">
+      <li>Node.js 20+</li>
+      <li>Conta Anthropic com acesso à beta de Managed Agents</li>
+      <li>Conta Supabase (free tier)</li>
+      <li>Conta GitHub com token configurado</li>
+    </ul>
+
+    <h3>Passo 1 — Supabase</h3>
+    <p>Crie um projeto em <code>supabase.com</code>, abra o SQL Editor e execute o conteúdo de <code>supabase/schema.sql</code>. Copie as 3 chaves (URL, anon key, service role key).</p>
+    <p>Em <strong>Authentication → Providers → Email</strong>: desabilite "Confirm email". Em <strong>Authentication → URL Configuration</strong> adicione <code>http://localhost:3000/auth/callback</code> em Redirect URLs.</p>
+
+    <h3>Passo 2 — Preencher .env.local</h3>
+    <pre><code><span class="cmt"># Arquivo já criado em .env.local na raiz do projeto</span>
+<span class="env-var">ANTHROPIC_API_KEY</span>=sk-ant-...
+<span class="env-var">ANTHROPIC_WEBHOOK_SIGNING_KEY</span>=whsec_...
+<span class="env-var">NEXT_PUBLIC_SUPABASE_URL</span>=https://xxx.supabase.co
+<span class="env-var">NEXT_PUBLIC_SUPABASE_ANON_KEY</span>=eyJ...
+<span class="env-var">SUPABASE_SERVICE_ROLE_KEY</span>=eyJ...
+<span class="env-var">GITHUB_TOKEN</span>=ghp_...
+<span class="env-var">NEXT_PUBLIC_APP_URL</span>=http://localhost:3000</code></pre>
+
+    <h3>Passo 3 — Criar agentes na Anthropic</h3>
+    <pre><code>npm run setup-agents</code></pre>
+    <p>Cria os 7 agents na sua conta Anthropic e persiste o mapping no Supabase. Idempotente — pode rodar novamente quando editar os prompts em <code>lib/agents.ts</code>.</p>
+
+    <h3>Passo 4 — Webhook local (ngrok)</h3>
+    <p>Para receber eventos do Claude localmente, use ngrok:</p>
+    <pre><code>ngrok http 3000
+<span class="cmt"># Copia a URL https://xxxx.ngrok.io</span>
+<span class="cmt"># Registra em console.anthropic.com → Settings → Webhooks:</span>
+<span class="cmt">#   URL: https://xxxx.ngrok.io/api/webhook/claude</span>
+<span class="cmt">#   Events: session.status_idled, session.outcome_evaluation_ended</span></code></pre>
+
+    <h3>Passo 5 — Rodar</h3>
+    <pre><code>npm run dev
+<span class="cmt"># Acessa http://localhost:3000</span>
+<span class="cmt"># Login com magic link (email)</span>
+<span class="cmt"># Board vazio — criar primeira feature!</span></code></pre>
+
+    <div class="callout">
+      <strong>Dependências instaladas:</strong> <code>npm install</code> já executado. 128 pacotes instalados com sucesso.
+    </div>
+  </section>
+
+  <!-- MCP SKILLS PLUGINS -->
+  <section id="mcp">
+    <h2>13. MCPs, Skills e Plugins</h2>
+
+    <h3>MCPs criados no projeto</h3>
+    <p>
+      <strong>Nenhum MCP customizado</strong> foi criado dentro deste repositório. Os agentes Claude consomem
+      o <strong>MCP do GitHub nativo</strong> (integrado à plataforma Anthropic) para executar operações git.
+      Não há arquivo <code>mcp.json</code> ou servidor MCP próprio no projeto.
+    </p>
+
+    <h3>Skills criadas no projeto</h3>
+    <p>
+      <strong>Nenhuma skill Claude Code</strong> criada. O arquivo <code>.claude/settings.local.json</code>
+      apenas libera permissão para uma ferramenta de contexto auxiliar, sem definir skills customizadas.
+    </p>
+
+    <h3>Plugins criados no projeto</h3>
+    <p>
+      <strong>Nenhum plugin</strong> criado neste projeto.
+    </p>
+  </section>
+
+  <div class="footer">
+    Squad Autônomo — Documentação gerada em 2026-05-24 &nbsp;|&nbsp;
+    Projeto em <code>C:\devtools\estudos\labs\squad_autonoma_migotto</code> &nbsp;|&nbsp;
+    Repositório desconectado do GitHub (somente leitura local)
+  </div>
+
+</div>
+</body>
+</html>
