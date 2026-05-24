@@ -94,7 +94,7 @@ BEGIN
         default_team_id,
         'Projeto Padrão',
         'PAD',
-        COALESCE(first_repo, 'EMigotto/certificado-digital'),
+        COALESCE(first_repo, 'matheuscv/squad_autonoma_migotto'),
         first_user
     )
     RETURNING id INTO default_project_id;

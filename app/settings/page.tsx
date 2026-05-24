@@ -1255,7 +1255,7 @@ function ReposManager() {
             type="text"
             value={newRepo}
             onChange={(e) => setNewRepo(e.target.value)}
-            placeholder="ex: EMigotto/outro-repo"
+            placeholder="ex: matheuscv/outro-repo"
             className="w-full bg-ink-900 border border-ink-700 px-2 py-1.5 text-sm focus:border-discovery focus:outline-none"
           />
         </div>
